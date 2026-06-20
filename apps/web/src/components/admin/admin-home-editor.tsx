@@ -133,9 +133,14 @@ export function AdminHomeEditor() {
         const p = JSON.parse(raw) as unknown;
         if (isHomePageDocument(p)) {
           setDoc(structuredClone(p));
+          setError(null);
+        } else {
+          setDoc(null);
+          setError("JSON لا يطابق نموذج الصفحة الرئيسية — أصلح البيانات قبل الحفظ من المحرر البصري.");
         }
       } catch {
-        /* keep previous doc */
+        setDoc(null);
+        setError("JSON غير صالح — راجع الصياغة قبل العودة للمحرر البصري.");
       }
     }
     setTab(next);
