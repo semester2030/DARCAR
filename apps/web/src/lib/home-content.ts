@@ -110,14 +110,114 @@ export type HomePageDocument = {
   blocks: HomeBlock[];
 };
 
+const iconKeys = new Set<IconKey>(["map", "media", "shield", "spark"]);
+const accents = new Set<FeatureItem["accent"]>(["primary", "violet", "emerald", "gold"]);
+
+function isRecord(x: unknown): x is Record<string, unknown> {
+  return x !== null && typeof x === "object" && !Array.isArray(x);
+}
+
+function isString(x: unknown): x is string {
+  return typeof x === "string";
+}
+
+function isOptionalString(x: unknown): x is string | undefined {
+  return x === undefined || typeof x === "string";
+}
+
+function isStringArray(x: unknown): x is string[] {
+  return Array.isArray(x) && x.every(isString);
+}
+
+function isCta(x: unknown): x is HeroBlock["primaryCta"] {
+  return isRecord(x) && isString(x.labelAr) && isString(x.href);
+}
+
+function isFeatureItem(x: unknown): x is FeatureItem {
+  return (
+    isRecord(x) &&
+    isString(x.id) &&
+    isString(x.iconKey) &&
+    iconKeys.has(x.iconKey as IconKey) &&
+    isString(x.titleAr) &&
+    isString(x.bodyAr) &&
+    isString(x.accent) &&
+    accents.has(x.accent as FeatureItem["accent"])
+  );
+}
+
+function isFeatureSpotlightItem(x: unknown): x is FeatureSpotlightItem {
+  return (
+    isRecord(x) &&
+    isString(x.id) &&
+    isString(x.iconKey) &&
+    iconKeys.has(x.iconKey as IconKey) &&
+    isString(x.titleAr) &&
+    isString(x.accent) &&
+    accents.has(x.accent as FeatureSpotlightItem["accent"]) &&
+    isString(x.whatItIsAr) &&
+    isString(x.roleAr) &&
+    isOptionalString(x.imageUrl) &&
+    isOptionalString(x.videoUrl) &&
+    isOptionalString(x.imageAltAr)
+  );
+}
+
+function isHomeBlock(x: unknown): x is HomeBlock {
+  if (!isRecord(x) || !isString(x.type) || !isString(x.id)) return false;
+
+  switch (x.type) {
+    case "hero":
+      return (
+        isString(x.eyebrowAr) &&
+        isString(x.headlineAr) &&
+        isString(x.subheadlineAr) &&
+        isCta(x.primaryCta) &&
+        isCta(x.secondaryCta) &&
+        isStringArray(x.badgesAr)
+      );
+    case "intro_article":
+      return isString(x.titleAr) && isOptionalString(x.leadAr) && isStringArray(x.paragraphsAr);
+    case "feature_grid":
+      return (
+        isString(x.sectionTitleAr) &&
+        isString(x.sectionSubtitleAr) &&
+        Array.isArray(x.items) &&
+        x.items.every(isFeatureItem)
+      );
+    case "feature_spotlight":
+      return (
+        isString(x.sectionTitleAr) &&
+        isString(x.sectionSubtitleAr) &&
+        Array.isArray(x.items) &&
+        x.items.every(isFeatureSpotlightItem)
+      );
+    case "stats":
+      return (
+        Array.isArray(x.items) &&
+        x.items.every(
+          (item) => isRecord(item) && isString(item.value) && isString(item.suffixAr) && isString(item.labelAr),
+        )
+      );
+    case "tech_showcase":
+      return isString(x.titleAr) && isString(x.subtitleAr) && isStringArray(x.tagsAr);
+    case "cta_band":
+      return isString(x.titleAr) && isString(x.bodyAr) && isString(x.buttonAr) && isString(x.href);
+    default:
+      return false;
+  }
+}
+
 export function isHomePageDocument(x: unknown): x is HomePageDocument {
-  if (!x || typeof x !== "object") return false;
-  const o = x as Record<string, unknown>;
+  if (!isRecord(x)) return false;
+  const o = x;
   const v = o.version;
   return (
     (v === 1 || v === 2) &&
     Array.isArray(o.blocks) &&
-    o.meta !== null &&
-    typeof o.meta === "object"
+    o.blocks.every(isHomeBlock) &&
+    isRecord(o.meta) &&
+    isString(o.meta.titleAr) &&
+    isString(o.meta.descriptionAr)
   );
 }
